@@ -1,0 +1,711 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>提示词包变现研究</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@600;700;900&display=swap" rel="stylesheet" />
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
+      :root {
+        --paper: #f5f1e8;
+        --paper-2: #efe9db;
+        --card: #fdfbf6;
+        --ink: #211d16;
+        --ink-2: #57503f;
+        --ink-3: #8a8171;
+        --line: #d8d0bd;
+        --line-soft: #e4ddcd;
+        --accent: #a52a1d;
+        --accent-ink: #8c2115;
+        --accent-soft: #f3e3dc;
+        --gold: #8a6d1f;
+        --gold-soft: #f0e8cf;
+        --teal: #2e5f56;
+        --teal-soft: #dde8e2;
+        --warn-bg: #f7ecd2;
+        --warn-line: #c9a94e;
+        --chart-bar: #a52a1d;
+        --chart-bar-2: #57503f;
+        --chart-grid: #ddd5c2;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --paper: #171410;
+          --paper-2: #1e1a15;
+          --card: #221e18;
+          --ink: #ece5d3;
+          --ink-2: #b8ae97;
+          --ink-3: #857c68;
+          --line: #3d372c;
+          --line-soft: #2e2a22;
+          --accent: #e06a52;
+          --accent-ink: #eda08d;
+          --accent-soft: #3a2620;
+          --gold: #cfa64e;
+          --gold-soft: #33291a;
+          --teal: #7fb3a6;
+          --teal-soft: #22332e;
+          --warn-bg: #33291a;
+          --warn-line: #8a6d1f;
+          --chart-bar: #e06a52;
+          --chart-bar-2: #b8ae97;
+          --chart-grid: #38332a;
+        }
+      }
+      * { box-sizing: border-box; }
+      html { scroll-behavior: smooth; }
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--ink);
+        font-family: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+        font-size: 16px;
+        line-height: 1.75;
+        -webkit-font-smoothing: antialiased;
+      }
+      .wrap { max-width: 920px; margin: 0 auto; padding: 0 20px 72px; }
+      h1, h2, h3, .serif { font-family: "Noto Serif SC", "Songti SC", serif; }
+      a { color: var(--accent-ink); text-decoration-thickness: 1px; text-underline-offset: 3px; word-break: break-all; }
+      a:hover { text-decoration-thickness: 2px; }
+
+      /* ---------- verdict ---------- */
+      .verdict { padding: 40px 0 8px; border-bottom: 3px double var(--line); }
+      .verdict .meta { font-size: 13px; color: var(--ink-3); letter-spacing: .04em; margin: 0 0 14px; }
+      .verdict h1 { font-size: clamp(30px, 6vw, 46px); line-height: 1.3; font-weight: 900; margin: 0 0 6px; }
+      .verdict .stamp {
+        display: inline-block; font-family: "Noto Serif SC", serif; font-weight: 900;
+        color: var(--accent); border: 2px solid var(--accent); border-radius: 4px;
+        padding: 2px 14px; font-size: clamp(20px, 4vw, 28px); transform: rotate(-1.2deg);
+        margin: 10px 0 16px; letter-spacing: .06em;
+      }
+      .verdict .lead { font-size: 17px; color: var(--ink); margin: 0 0 10px; }
+      .verdict .lead strong { color: var(--accent-ink); }
+      .method { font-size: 13.5px; color: var(--ink-2); background: var(--paper-2); border: 1px solid var(--line-soft); border-radius: 6px; padding: 12px 16px; margin: 18px 0 26px; }
+      .method p { margin: 0; }
+
+      /* ---------- stat band ---------- */
+      .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; margin: 26px 0 8px; }
+      .stat { background: var(--card); padding: 16px 14px 12px; }
+      .stat .num { font-family: "Noto Serif SC", serif; font-weight: 900; font-size: clamp(20px, 3.4vw, 27px); line-height: 1.2; color: var(--ink); }
+      .stat .num em { font-style: normal; color: var(--accent); }
+      .stat .lab { font-size: 12.5px; color: var(--ink-2); margin-top: 4px; line-height: 1.5; }
+      .stat .src { font-size: 11.5px; color: var(--ink-3); margin-top: 2px; }
+
+      /* ---------- toc ---------- */
+      nav.toc { display: flex; flex-wrap: wrap; gap: 4px 6px; margin: 22px 0 4px; }
+      nav.toc a { display: inline-flex; align-items: center; min-height: 32px; padding: 2px 10px; font-size: 13.5px; color: var(--ink-2); text-decoration: none; border: 1px solid var(--line); border-radius: 999px; background: var(--card); }
+      nav.toc a:hover { color: var(--accent-ink); border-color: var(--accent); }
+
+      /* ---------- sections ---------- */
+      section { margin-top: 52px; }
+      .sec-head { display: flex; align-items: baseline; gap: 14px; border-bottom: 2px solid var(--ink); padding-bottom: 8px; margin-bottom: 20px; }
+      .sec-head .no { font-family: "Noto Serif SC", serif; font-weight: 900; font-size: 15px; color: var(--accent); white-space: nowrap; }
+      .sec-head h2 { font-size: clamp(21px, 4vw, 26px); font-weight: 900; margin: 0; line-height: 1.4; }
+      h3 { font-size: 17.5px; font-weight: 700; margin: 26px 0 8px; }
+      p { margin: 0 0 12px; }
+      .small { font-size: 13.5px; color: var(--ink-2); }
+      ul, ol { margin: 0 0 14px; padding-left: 1.4em; }
+      li { margin-bottom: 6px; }
+      li::marker { color: var(--accent); }
+
+      /* three facts */
+      .facts { display: grid; gap: 14px; }
+      .fact { background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 18px 20px 10px; }
+      .fact .fnum { font-family: "Noto Serif SC", serif; font-weight: 900; font-size: 26px; color: var(--accent); line-height: 1; float: left; margin: 2px 12px 4px 0; }
+      .fact h3 { margin: 0 0 6px; font-size: 17px; }
+      .fact p { font-size: 15px; color: var(--ink); }
+
+      /* ---------- evidence rows ---------- */
+      .ev-head, .ev-row { display: grid; grid-template-columns: 1.55fr .62fr 1.35fr .9fr; gap: 0 16px; }
+      .ev-head { font-size: 12.5px; color: var(--ink-3); border-bottom: 1px solid var(--line); padding: 0 4px 6px; }
+      .ev-row { border-bottom: 1px solid var(--line-soft); padding: 13px 4px; align-items: start; }
+      .ev-row .what { font-weight: 500; }
+      .ev-row .what .chan { display: block; font-size: 12.5px; color: var(--ink-3); font-weight: 400; margin-bottom: 2px; }
+      .ev-row .price { font-family: "Noto Serif SC", serif; font-weight: 700; font-size: 17px; white-space: nowrap; }
+      .ev-row .sig { font-size: 14.5px; }
+      .ev-row .sig strong { color: var(--accent-ink); }
+      .chip { display: inline-block; font-size: 12px; line-height: 1; padding: 4px 8px; border-radius: 3px; font-weight: 700; white-space: nowrap; }
+      .chip.hi { background: var(--teal-soft); color: var(--teal); }
+      .chip.mid { background: var(--gold-soft); color: var(--gold); }
+      .chip.lo { background: var(--accent-soft); color: var(--accent-ink); }
+      .ev-row .cred .why { display: block; font-size: 12px; color: var(--ink-3); margin-top: 4px; line-height: 1.5; }
+
+      /* ---------- charts ---------- */
+      .chart-card { background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 20px 20px 12px; margin: 18px 0; }
+      .chart-card h3 { margin: 0 0 2px; font-size: 16.5px; }
+      .chart-card .sub { font-size: 13px; color: var(--ink-2); margin: 0 0 10px; }
+      .chart-card svg { width: 100%; height: auto; display: block; }
+      .chart-card .foot { font-size: 12.5px; color: var(--ink-3); border-top: 1px solid var(--line-soft); padding-top: 8px; margin-top: 6px; }
+      svg text { font-family: "Noto Sans SC", sans-serif; }
+      svg .bar { fill: var(--chart-bar); }
+      svg .bar2 { fill: var(--chart-bar-2); }
+      svg .grid { stroke: var(--chart-grid); stroke-width: 1; }
+      svg .axis-lab { fill: var(--ink-3); font-size: 11px; }
+      svg .val { fill: var(--ink); font-weight: 700; font-size: 13.5px; }
+      svg .item-lab { fill: var(--ink); font-size: 13px; font-weight: 500; }
+      svg .item-note { fill: var(--ink-3); font-size: 11.5px; }
+
+      /* ---------- rank list ---------- */
+      .rank { counter-reset: rk; display: grid; gap: 0; border-top: 1px solid var(--line); }
+      .rank-item { display: grid; grid-template-columns: 44px 1fr; gap: 4px 12px; padding: 15px 4px; border-bottom: 1px solid var(--line-soft); }
+      .rank-item .rk { font-family: "Noto Serif SC", serif; font-weight: 900; font-size: 24px; color: var(--accent); line-height: 1.15; }
+      .rank-item h3 { margin: 0 0 4px; font-size: 16.5px; }
+      .rank-item p { font-size: 14.5px; margin: 0; color: var(--ink); }
+      .rank-item .tag { font-size: 12px; color: var(--ink-3); }
+
+      /* ---------- rule blocks ---------- */
+      .rule { background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 18px 20px 8px; margin-bottom: 14px; }
+      .rule h3 { margin: 0 0 8px; font-size: 16.5px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+      .rule p, .rule li { font-size: 14.5px; }
+      .note { border: 1px solid var(--warn-line); background: var(--warn-bg); border-radius: 6px; padding: 13px 16px 5px; margin: 14px 0; font-size: 14px; }
+      .note .nt { font-weight: 700; font-size: 12.5px; letter-spacing: .05em; color: var(--gold); display: block; margin-bottom: 4px; }
+      .redline { border: 1px solid var(--accent); background: var(--accent-soft); border-radius: 6px; padding: 13px 16px 5px; margin: 14px 0; font-size: 14px; }
+      .redline .nt { font-weight: 700; font-size: 12.5px; letter-spacing: .05em; color: var(--accent-ink); display: block; margin-bottom: 4px; }
+
+      /* ---------- sku / plan ---------- */
+      .skus { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+      .sku { background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 18px 20px 8px; }
+      .sku .price { font-family: "Noto Serif SC", serif; font-weight: 900; font-size: 30px; color: var(--accent); line-height: 1.1; }
+      .sku .price s { font-size: 15px; color: var(--ink-3); font-weight: 400; margin-left: 6px; }
+      .sku h3 { margin: 4px 0 8px; font-size: 16.5px; }
+      .sku p, .sku li { font-size: 14px; }
+      .steps { counter-reset: st; list-style: none; padding: 0; }
+      .steps li { counter-increment: st; position: relative; padding-left: 40px; margin-bottom: 12px; font-size: 14.5px; }
+      .steps li::before { content: counter(st); position: absolute; left: 0; top: 1px; width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid var(--accent); color: var(--accent-ink); font-family: "Noto Serif SC", serif; font-weight: 700; font-size: 13.5px; display: flex; align-items: center; justify-content: center; }
+
+      /* calculator */
+      .calc { background: var(--paper-2); border: 1px solid var(--line); border-radius: 6px; padding: 18px 20px 14px; margin: 18px 0; }
+      .calc h3 { margin: 0 0 4px; font-size: 16px; }
+      .calc .row { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; margin-top: 12px; }
+      .calc label { font-size: 13.5px; color: var(--ink-2); display: flex; align-items: center; gap: 8px; }
+      .calc .pbtns { display: inline-flex; gap: 6px; }
+      .calc .pbtn { min-height: 36px; padding: 4px 14px; border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 4px; font-size: 14.5px; font-weight: 500; cursor: pointer; font-family: inherit; }
+      .calc .pbtn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+      .calc .nw { white-space: nowrap; }
+      .calc input[type="range"] { width: min(320px, 62vw); accent-color: var(--accent); min-height: 36px; }
+      .calc .out { font-family: "Noto Serif SC", serif; font-weight: 900; font-size: clamp(24px, 5vw, 34px); color: var(--accent-ink); }
+      .calc .outlab { font-size: 13px; color: var(--ink-2); }
+
+      /* sources */
+      .sources { font-size: 13.5px; }
+      .sources li { margin-bottom: 10px; color: var(--ink-2); }
+      .sources .st { color: var(--ink); font-weight: 500; }
+      footer { margin-top: 56px; border-top: 3px double var(--line); padding-top: 16px; font-size: 12.5px; color: var(--ink-3); }
+
+      @media (max-width: 720px) {
+        .stats { grid-template-columns: 1fr 1fr; }
+        .skus { grid-template-columns: 1fr; }
+        .ev-head { display: none; }
+        .ev-row { grid-template-columns: 1fr auto; grid-template-areas: "what price" "sig sig" "cred cred"; row-gap: 4px; }
+        .ev-row .what { grid-area: what; }
+        .ev-row .price { grid-area: price; }
+        .ev-row .sig { grid-area: sig; }
+        .ev-row .cred { grid-area: cred; }
+        .rank-item { grid-template-columns: 34px 1fr; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+
+      <!-- ============ 结论 ============ -->
+      <header class="verdict">
+        <p class="meta">市场调查报告 · 研究日期 2026-12-03 · 对象：约 165 条已实测出图的写真/肖像类提示词 + 288 组姿势数据集（GPT Image 类模型生产）</p>
+        <h1>在中国卖「AI 写真提示词包」，<br />到底能不能赚到钱</h1>
+        <span class="stamp">结论：有条件值得做</span>
+        <p class="lead">但不能按「165 条女性写真提示词打包，挂闲鱼/小红书，躺赚被动收入」这个打法做。<strong>真正卖出量的是「帮买家赚钱」的包，不是「帮买家变美」的包</strong>——建议的定位转换：不卖「写真提示词」，卖「AI 女装/人像出图生产包」，同一套资产，按买家用途重新分包。</p>
+        <div class="method">
+          <p><strong>方法说明（先说清证据边界）：</strong>闲鱼、淘宝、小红书的网页版在未登录状态下均被登录弹窗/空白页拦截（已在真实浏览器中逐一验证），无法直接抓取商品页的已售数；因此销量数字主要来自澎湃新闻的实地调查报道、闲鱼官方经 36 氪发布的平台数据，以及一张小红书店铺截图的二手转述，并逐条标注可信度。凡是副业教程站/项目库自述的收入，一律标为「卖家/教程口径，未经平台数据验证」。</p>
+        </div>
+      </header>
+
+      <div class="stats" role="list" aria-label="关键数字">
+        <div class="stat" role="listitem">
+          <div class="num">981.6<em> 万单</em></div>
+          <div class="lab">闲鱼 2026 上半年 AI 服务订单，同比 +157%；近 500 万人购买（+98%）</div>
+          <div class="src">闲鱼官方数据 / 36 氪</div>
+        </div>
+        <div class="stat" role="listitem">
+          <div class="num">¥<em>897</em></div>
+          <div class="lab">闲鱼 AI 服务卖家人均月成交额——大盘在涨，人均很低</div>
+          <div class="src">闲鱼官方数据 / 36 氪</div>
+        </div>
+        <div class="stat" role="listitem">
+          <div class="num">866–906<em> 份</em></div>
+          <div class="lab">AI 女装生图提示词合集（¥16.9）已售份数，是目前最硬的单品销量证据</div>
+          <div class="src">澎湃调查 / Threads 截图转述</div>
+        </div>
+        <div class="stat" role="listitem">
+          <div class="num">6.6<em>%</em></div>
+          <div class="lab">模板·工作流·提示词在闲鱼 AI 服务订单中的占比（技能类占 45.1%）</div>
+          <div class="src">闲鱼官方数据 / 36 氪</div>
+        </div>
+      </div>
+
+      <nav class="toc" aria-label="目录">
+        <a href="#facts">三个硬事实</a>
+        <a href="#evidence">渠道证据</a>
+        <a href="#what-sells">什么包卖得动</a>
+        <a href="#rules">平台规则</a>
+        <a href="#shape">能卖的包长什么样</a>
+        <a href="#income">收入预期</a>
+        <a href="#custom">第二条路：定制接单</a>
+        <a href="#plan">最小启动方案</a>
+        <a href="#unverified">未能核实</a>
+        <a href="#sources">来源</a>
+      </nav>
+
+      <!-- ============ 三个硬事实 ============ -->
+      <section id="facts">
+        <div class="sec-head"><span class="no">其一</span><h2>决定打法的三个硬事实</h2></div>
+        <div class="facts">
+          <article class="fact">
+            <span class="fnum">1</span>
+            <h3>卖出量的是「帮买家赚钱」的包</h3>
+            <p>能查到最硬的销量证据：AI 女装生图提示词合集 ¥16.9、已售 866 份（另一截图口径 906 份）；AI 女装带货工作流教程 ¥9.9、已售 3.7 万份。买家是女装电商卖家，买回去替代几千元的实拍。而纯 C 端 AI 写真的需求已被验证是脉冲式的：妙鸭相机 9.9 元 AI 写真高峰日入 55 万，一个月后跌到 4.1 万（−92%）。纯写真/肖像提示词包面向尝鲜型消费者，复购和付费意愿都弱。</p>
+          </article>
+          <article class="fact">
+            <span class="fnum">2</span>
+            <h3>市场总量真实且在涨，但人均收入很低</h3>
+            <p>闲鱼官方：2026 上半年 AI 服务订单 981.6 万单（+157%）、近 500 万人购买；但卖家人均月成交额只有 897 元，多方拆解称 90% 的个人 AI 绘画接单者月入不过千。提示词/模板/工作流只占 AI 订单的 6.6%。这是一个「能赚到第一笔钱、大概率月入几百到一两千、头部靠教程/工作流/定制放大」的市场，不是暴利市场。</p>
+          </article>
+          <article class="fact">
+            <span class="fnum">3</span>
+            <h3>手里的资产：两个加分项、一个减分项</h3>
+            <p>加分：①165 条全部实测出图且带效果图对照——市面大量包是未逐条测试的搬运合集，效果图对照是可验证的差异化；②288 组姿势数据集可以和女装电商的刚需（模特姿势/构图）嫁接。减分：定位是女性写真/肖像（C 端尝鲜品类），若不转译成「女装卖家/写真接单者/自媒体博主的生产工具」，天花板就是 9.9–19.9 元 × 几百单 ≈ 几千元总流水，且会被 1.99–9.9 元的搬运包持续压价。</p>
+          </article>
+        </div>
+      </section>
+
+      <!-- ============ 渠道证据 ============ -->
+      <section id="evidence">
+        <div class="sec-head"><span class="no">其二</span><h2>渠道证据：真有人在卖，卖什么、多少钱</h2></div>
+        <div class="ev-head" aria-hidden="true"><span>商品 / 内容</span><span>价格</span><span>销量 / 互动信号</span><span>可信度</span></div>
+
+        <div class="ev-row">
+          <div class="what"><span class="chan">电商平台（澎湃实地调查，未注明具体平台）</span>AI 女装生图提示词指令合集</div>
+          <div class="price">¥16.9</div>
+          <div class="sig"><strong>已售 866 份</strong></div>
+          <div class="cred"><span class="chip hi">高</span><span class="why">澎湃新闻调查报道</span></div>
+        </div>
+        <div class="ev-row">
+          <div class="what"><span class="chan">同上</span>AI 女装带货工作流教程</div>
+          <div class="price">¥9.9</div>
+          <div class="sig"><strong>已售 3.7 万份</strong></div>
+          <div class="cred"><span class="chip hi">高</span><span class="why">澎湃新闻调查报道</span></div>
+        </div>
+        <div class="ev-row">
+          <div class="what"><span class="chan">小红书店铺（Threads 帖附店铺截图转述）</span>「AI 女装生图灵感库」1000+ 场景提示词模板，含风格/姿势/构图分类 + 视频模板</div>
+          <div class="price">¥19.9 → 16.91</div>
+          <div class="sig"><strong>已售 906 件</strong>，发帖者估算流水 ¥15,300–18,000</div>
+          <div class="cred"><span class="chip mid">中</span><span class="why">截图转述，与澎湃 866 份互相印证，应为同一/同类商品</span></div>
+        </div>
+        <div class="ev-row">
+          <div class="what"><span class="chan">闲鱼</span>veo3 视频提示词合集，PDF 交付</div>
+          <div class="price">¥9.9</div>
+          <div class="sig"><strong>销量 120+</strong>，单日可达十几单（同类定价带 ¥3.9–9.9）</div>
+          <div class="cred"><span class="chip mid">中</span><span class="why">卖家网转载的副业拆解文</span></div>
+        </div>
+        <div class="ev-row">
+          <div class="what"><span class="chan">闲鱼</span>AI 漫剧制作教程</div>
+          <div class="price">¥9.9</div>
+          <div class="sig"><strong>半年卖出 1.7 万份、流水 16 万+</strong></div>
+          <div class="cred"><span class="chip hi">高</span><span class="why">36 氪引闲鱼生态报道</span></div>
+        </div>
+        <div class="ev-row">
+          <div class="what"><span class="chan">闲鱼（平台整体）</span>AI 服务全品类（技能 45.1% / 教程 8.1% / 模板·工作流·提示词 6.6%，工具类口径不一）</div>
+          <div class="price">—</div>
+          <div class="sig"><strong>2026H1 订单 981.6 万单，同比 +157%；近 500 万买家，同比 +98%</strong></div>
+          <div class="cred"><span class="chip hi">高</span><span class="why">闲鱼官方数据，36 氪发布</span></div>
+        </div>
+        <div class="ev-row">
+          <div class="what"><span class="chan">独立站 / 资源站</span>即梦/可灵镜头提示词包：200 条、10 类（人像/产品/美食/风景等），Excel + 分镜模板 + 8 个案例 PDF</div>
+          <div class="price">¥59</div>
+          <div class="sig">未披露销量；免费版只给 24 条运镜词做引流</div>
+          <div class="cred"><span class="chip mid">中</span><span class="why">商品页自述</span></div>
+        </div>
+        <div class="ev-row">
+          <div class="what"><span class="chan">独立站</span>电商商品图+详情页提示词包：80 条、Markdown、ZIP + 百度/夸克双网盘</div>
+          <div class="price">标 ¥0 引流</div>
+          <div class="sig">未披露（同站其他包付费/会员）</div>
+          <div class="cred"><span class="chip lo">低–中</span><span class="why">自营资产站</span></div>
+        </div>
+        <div class="ev-row">
+          <div class="what"><span class="chan">资源搬运站</span>短剧分镜 SKILL 包 / AI 短剧带货课（含人物·场景·道具提示词资产）</div>
+          <div class="price">¥1.99</div>
+          <div class="sig">已售 260</div>
+          <div class="cred"><span class="chip lo">低</span><span class="why">搬运站，只能证明：同类内容在灰色渠道已被打到 1.99 元</span></div>
+        </div>
+        <div class="ev-row">
+          <div class="what"><span class="chan">知识星球 / 付费社群</span>提示词社群、知识星球门槛费</div>
+          <div class="price">¥200–1,000</div>
+          <div class="sig">「AI 指令俱乐部」主理人靠<strong>指令定制（单条 ¥5,000–20,000）+ 训练营 + 社群</strong>年营收近百万</div>
+          <div class="cred"><span class="chip mid">中</span><span class="why">钛媒体，但为 2023 年数据，且钱不在卖包</span></div>
+        </div>
+        <div class="ev-row">
+          <div class="what"><span class="chan">公众号</span>未找到「公众号单独卖生图提示词包」的硬证据；找到的是公众号流量主训练营捆绑提示词资料（小报童专栏）、付费阅读提示词站等捆绑形态</div>
+          <div class="price">—</div>
+          <div class="sig">证据缺失，见「未能核实」</div>
+          <div class="cred"><span class="chip lo">缺失</span><span class="why">无可验证的商品/销量证据</span></div>
+        </div>
+
+        <div class="note">
+          <span class="nt">实地核查记录（2026-12-03，研究浏览器未登录状态）</span>
+          <p>闲鱼网页版搜「AI写真提示词」：关闭登录弹窗后页面显示「小闲鱼没有找到你想要的宝贝~」，即该精确词在网页版无结果——侧面说明卖家标题普遍不用这个词，而用「女装生图/模特图/提示词合集/工作流」等买家搜索词。淘宝搜「AI女装生图提示词」、小红书搜「AI写真提示词」：均被登录弹窗/空白页拦截，未登录无法看到商品与销量。这也是本报告销量数字依赖媒体调查的原因。</p>
+        </div>
+      </section>
+
+      <!-- ============ 什么包卖得动 ============ -->
+      <section id="what-sells">
+        <div class="sec-head"><span class="no">其三</span><h2>卖得动的是哪种包，买家买回去干什么</h2></div>
+        <p class="small">按现有销量证据排序：</p>
+        <div class="rank">
+          <div class="rank-item">
+            <span class="rk">1</span>
+            <div>
+              <h3>电商产品图类 <span class="tag">最能卖</span></h3>
+              <p>女装生图提示词 866–906 份、工作流教程 3.7 万份。买家 = 中小女装卖家/小红书店铺卖家，用途非常明确：替代实拍。澎湃调查的成本对照：实拍一件衣服至少 ¥200–300（场地+模特+摄影，出 9 张、等 1–3 天），AI 代做模特图最低 ¥5–6/张、半小时交付。买家是在买「省下的几千元拍摄费」，所以愿意付费、且会复购新款场景。</p>
+            </div>
+          </div>
+          <div class="rank-item">
+            <span class="rk">2</span>
+            <div>
+              <h3>工作流 / 教程类 <span class="tag">量最大</span></h3>
+              <p>9.9 元卖出 3.7 万份的是「带货工作流教程」不是纯提示词列表——买家买的是完整生产流程（怎么出图、怎么上架、怎么带货），提示词只是其中一环。</p>
+            </div>
+          </div>
+          <div class="rank-item">
+            <span class="rk">3</span>
+            <div>
+              <h3>短剧 / 漫剧类 <span class="tag">增速最快，但卖的是教程/技能</span></h3>
+              <p>闲鱼数据称 AI 漫剧订单同比 +1425%，9.9 元漫剧教程半年 1.7 万份。买家是想做 AI 短剧/漫剧变现的创作者。但纯分镜提示词包在搬运站已被打到 ¥1.99，说明纯包无壁垒、跟教程/服务捆绑才有价。</p>
+            </div>
+          </div>
+          <div class="rank-item">
+            <span class="rk">4</span>
+            <div>
+              <h3>通用大全类 <span class="tag">最卷</span></h3>
+              <p>veo3 合集 9.9 元只卖 120+；「1000 条 Midjourney 提示词」类在闲鱼拆解文中定价 ¥19.9，靠包装（分类+参数笔记）而非条数卖。通用包的共同问题：免费替代品太多（Civitai 上就有免费的小红书热门提示词库持续更新）。</p>
+            </div>
+          </div>
+          <div class="rank-item">
+            <span class="rk">5</span>
+            <div>
+              <h3>纯写真 / 肖像类（C 端） <span class="tag">无高销量证据</span></h3>
+              <p>没有找到纯消费者写真提示词包的高销量证据；相反，C 端 AI 写真的标杆产品妙鸭证明了需求是脉冲尝鲜。写真类资产的买家更可能是<strong>接单者</strong>（帮别人做写真的人）和<strong>博主</strong>（需要稳定人像素材的人），而不是终端消费者本人——消费者直接用免费/9.9 元的 App 就够了，不需要学提示词。</p>
+            </div>
+          </div>
+        </div>
+        <div class="note">
+          <span class="nt">对这套资产的含义</span>
+          <p>165 条写真提示词的正确买家画像是「想在闲鱼接 AI 写真单的人、做女装/穿搭内容的博主、女装小卖家」，文案要写他们能赚到/省到的钱，而不是「拍出美美的写真」。</p>
+        </div>
+      </section>
+
+      <!-- ============ 平台规则 ============ -->
+      <section id="rules">
+        <div class="sec-head"><span class="no">其四</span><h2>平台规则：门槛、保证金与红线</h2></div>
+
+        <div class="rule">
+          <h3>国家层面（硬规则，2025-09-01 起施行）</h3>
+          <p>《人工智能生成合成内容标识办法》（网信办等四部门）：AI 生成图片须在适当位置加<strong>显式标识</strong>、文件元数据加<strong>隐式标识</strong>；提供下载/导出时文件须含显式标识；任何人不得恶意删除、篡改、隐匿标识。</p>
+          <p>小红书执行口径（据澎湃转述薯管家 2026-02-12 公告）：未主动标识的 AI 内容，平台识别后补标并<strong>限制分发</strong>；发布「去除 AI 标识教程」严厉打击。2026-03-10 公告：AI 托管账号偶发使用警告/限流，全部笔记 AI 代发则封禁。平台同时表态：主动标识本身不影响流量（据科技日报转述小红书 2026-04-27 AI 治理开放日）。</p>
+          <p>淘宝 2025-03 已启动 AI 假图治理：打击用 AI 图冒充实拍欺骗消费者（澎湃报道）。<strong>红线不是「用 AI 图」，是「AI 图冒充实拍 + 与实物显著差异」</strong>——已有判例（见定制接单一节）。</p>
+        </div>
+
+        <div class="rule">
+          <h3>小红书店铺 <span class="chip mid">新规待核</span></h3>
+          <p>旧口径（掘金实操记录）：个人店凭身份证开店、<strong>保证金 ¥1,000（闭店可退）</strong>，个体/企业店审核费 ¥600；虚拟商品当时借道「艺术品及周边 / 个性化定制 / 虚拟定制」类目上架，类目选错会被系统要求整改。</p>
+          <p><strong>2026 新规</strong>（什么值得买转述，处于意见征集阶段、但已有商家被要求 48 小时整改）：虚拟商品只保留 3 个二级类目；个人店申请售卖虚拟商品需同时满足：账号注册满 180 天、粉丝 &gt;1,000、笔记 &gt;30 篇、无恶意违规，且提供其他电商平台近 12 个月流水 &gt;¥6,000 的证明（或小红书电子资源类目单月流水 &gt;¥6,000）；企业店另需注册资本 ≥¥20 万且注册满 1 年。</p>
+          <div class="note">
+            <span class="nt">注意</span>
+            <p>若属实，新账号直接在小红书开店卖包这条路基本被堵死，小红书只能做引流（发效果图笔记、勾选 AI 声明），成交放到闲鱼/淘宝。该条务必在启动前到小红书千帆后台再核一次，因为来源是二手转述且规则在衔接期。</p>
+          </div>
+        </div>
+
+        <div class="rule">
+          <h3>闲鱼 <span class="chip hi">门槛最低</span></h3>
+          <ul>
+            <li>个人发布闲置/服务无需店铺保证金；开通鱼小铺等经营工具后费率变化（普通卖家软件服务费 0.6%，鱼小铺 2026-04-18 起 1.6%——luoluo.help 规则站口径）。</li>
+            <li>2026-06-01 新规：平台按在售数量、交易频率、年销售额、品类集中度认定「经营性卖家」；年销售额 &gt;¥10 万是触发线之一，被认定后需营业执照、承担七天无理由退货等义务。小体量卖家影响有限（什么值得买拆解）。</li>
+            <li>AI 标注：已有闲鱼卖家因未标注 AI 内容收到违规通知/限流的说法（知乎口径，SMZDM 转述，未找到闲鱼官方原文，标为中低可信）——交付与商品图主动标注「AI 生成」成本为零，建议照做。</li>
+          </ul>
+          <div class="redline">
+            <span class="nt">与本品类直接相关的三条禁售红线</span>
+            <p>①<strong>盗版/侵权资料</strong>——《信息发布规范》第三条，扣分（严重每次 20 分、特别严重 100 分）之外还有职业打假式钓鱼诉讼：有卖家在闲鱼卖 ¥2.99 盗版早教课、仅售一单已退款下架，仍被诉索赔 5 万、最终判赔 ¥1,500。本页所涉的包是自有实测资产，这条天然占优，但绝不能混入搬运的他人提示词/课程。②「不可查询的虚拟服务商品」属禁发——交付必须可验证（网盘链接+提取码+目录截图留痕）。③引导站外交易：描述/私聊里放微信、二维码等，一般每次扣 1 分、严重 20 分；且站外成交平台不受理纠纷、举证无效。</p>
+          </div>
+        </div>
+
+        <div class="rule">
+          <h3>淘宝</h3>
+          <p>虚拟商品需开店缴保证金，教程口径为 ¥1,000–2,000（类目不同；<strong>该来源为 2020 年教程文，金额需以千牛后台实时为准</strong>）；自动发货靠第三方工具（约 ¥15/月）。淘宝的优势是搜索流量稳定、自动发货成熟，劣势是开店/保证金/类目审核比闲鱼重，适合验证出单后再开。</p>
+        </div>
+
+        <div class="rule">
+          <h3>知识星球 / 公众号</h3>
+          <p>本质是私域：没有平台搜索流量，靠小红书/公众号内容引流；星球适合做「包 + 持续更新 + 答疑」的年费社群（历史门槛 ¥200–1,000），公众号适合做内容获客和付费文章捆绑。两者都不适合作为冷启动的第一渠道，只适合承接已验证需求后的复购/升级。</p>
+        </div>
+      </section>
+
+      <!-- ============ 能卖的包 ============ -->
+      <section id="shape">
+        <div class="sec-head"><span class="no">其五</span><h2>一份能卖的提示词包长什么样</h2></div>
+        <p class="small">从在售商品反推的「能卖形态」：</p>
+        <h3>条数与分类</h3>
+        <p>头部女装包是 1000+ 条按场景模板化（风格/姿势/构图分类）；镜头包是 200 条 × 10 类、每类 20 条；电商包 80 条按主图/详情页/SKU 分段。规律：<strong>按买家的工作场景分类，不按风格美学分类</strong>；每条要有可替换变量（服装、场景、姿势），而不是一条死提示词。165 条 + 288 组姿势，正确的组织方式是「场景 × 姿势 × 光线/镜头」的矩阵目录，姿势库单拆出来就是女装包里最值钱的模块（头部包专门把姿势做成分类卖点）。</p>
+        <h3>效果图对照是硬门槛</h3>
+        <p>女装包的商品页主体就是成排的效果图 + 对应提示词表格截图；没有效果图的纯文字合集只能卖 1.99–3.9 元。「每条都有实测效果图」这一点要放在主图第一屏。</p>
+        <h3>交付形式</h3>
+        <p>ZIP/文档（Markdown/Excel/PDF）+ 百度网盘/夸克网盘双备份 + 永久分享链接，是独立站与闲鱼卖家的通用做法；闲鱼上用鱼小铺自动发货（网盘链接+提取码），避免半夜人工发货导致差评。附带物决定价格带：速查卡、使用说明、完整范例、参数调教笔记——闲鱼拆解文的原话是「光扔一个提示词文档 9.9 都没人买；包装成『1000 条商业级提示词，覆盖四大类，附参数笔记』29.9 抢着要」（教程口径，但与商品页形态互相印证）。</p>
+        <h3>定价带</h3>
+        <p>纯提示词包主流 ¥9.9–29.9（引流款 3.9–9.9，利润款 16.9–29.9，带工作流/教程/持续更新的组合款 49–69，镜头包 59 是上限附近的例子）；再往上只能靠社群年费或定制服务。</p>
+        <h3>售后负担</h3>
+        <p>主要不是退款而是答疑——买家不会装工具、不会替换变量、出图不像效果图。闲鱼服务类规则把举证责任压在卖家身上：交付凭证要留存；「描述不符」包括「承诺可达到的效果与描述不符」，确认收货前退款申请 72 小时不响应自动同意退款。对策是把售后前置：包里放「新手 10 分钟上手文档 + 常见翻车对照图 + 变量替换示例」，商品页写明适用模型（GPT Image 类）与不适用范围。这恰是这套资产的用武之地：每条都实测过，翻车点是已知的。</p>
+      </section>
+
+      <!-- ============ 收入预期 ============ -->
+      <section id="income">
+        <div class="sec-head"><span class="no">其六</span><h2>真实收入预期：头部、普通卖家、趋势</h2></div>
+
+        <div class="chart-card">
+          <h3>单品累计总流水对比</h3>
+          <p class="sub">注意：均为累计流水，不是月入。veo3 合集按 120 份 × ¥9.9 估算，条长接近不可见——这正是差距本身。</p>
+          <div id="chart-revenue" role="img" aria-label="柱状图：AI女装带货工作流教程累计流水约36.6万元，AI漫剧教程16万以上，AI女装生图提示词合集1.46到1.53万元，veo3视频提示词合集约0.12万元"></div>
+          <p class="foot">来源：澎湃新闻调查（工作流教程、女装合集）；36 氪引闲鱼生态报道（漫剧教程）；卖家网副业拆解（veo3 合集）。女装合集流水按 866 份（澎湃）至 906 份（Threads 截图）两个口径。</p>
+        </div>
+
+        <div class="chart-card">
+          <h3>反例：C 端 AI 写真的脉冲式需求（妙鸭相机日收入）</h3>
+          <p class="sub">9.9 元 AI 写真 App：高峰日入 ¥55 万，一个月后 ¥4.1 万（−92%）；日活 60 万 → 3.6 万；竞品迅速把价格打到 ¥3.9–5.8 甚至免费。</p>
+          <div id="chart-miaoya" role="img" aria-label="柱状图：妙鸭相机高峰日入55万元，一个月后跌至4.1万元，降幅92%"></div>
+          <p class="foot">来源：AMZ123 复盘；36 氪（妙鸭 9.9 元 AI 写真与隐私协议争议）。</p>
+        </div>
+
+        <h3>分层看收入</h3>
+        <ul>
+          <li><strong>平台大盘</strong>：闲鱼 2026H1 AI 服务 981.6 万单（+157%），近 500 万买家（闲鱼官方 / 36 氪）。</li>
+          <li><strong>头部单品</strong>：工作流教程 9.9 元 × 3.7 万份 ≈ ¥36.6 万总流水；漫剧教程半年 1.7 万份 ≈ ¥16 万（澎湃调查 / 36 氪）。</li>
+          <li><strong>中部单品</strong>：女装提示词包 16.9 元 × 866–906 份 ≈ <strong>¥1.46–1.53 万总流水</strong>（注意：是累计总流水，不是月入）（澎湃 / Threads 截图）。</li>
+          <li><strong>普通卖家</strong>：闲鱼 AI 服务卖家<strong>人均月成交额 ¥897</strong>；女性占 62.4%，18–35 岁占六成以上，多为副业（闲鱼官方 / 36 氪）。</li>
+          <li><strong>长尾</strong>：90% 个人 AI 绘画接单者月入不过千；AI 绘画头像一单 ¥9.9–50、一个月 ¥0–800（SMZDM 拆解，引知乎卖家侧数据）。</li>
+        </ul>
+
+        <h3>趋势判断</h3>
+        <p>总量还在高速增长（订单 +157%，AI 编程 +1732%、漫剧 +1425% 是增速引擎），但<strong>纯提示词包这个形态在贬值</strong>：模型越强、自然语言理解越好，死提示词的价值越低（钛媒体早在 2023 年就指出普通用户侧提示词会越来越简单）；搬运站 1.99 元、免费开源库（Civitai 小红书提示词库）在持续压价；平台侧（小红书虚拟类目收紧、闲鱼经营性认定）在抬高合规成本。利润在向两端迁移：一端是「教程/工作流/社群更新」的打包产品，另一端是「代做/定制」服务。<strong>纯包适合做现金流验证和引流品，不适合做唯一产品。</strong></p>
+
+        <div class="calc" aria-label="流水测算">
+          <h3>按这套资产测算（报告口径）</h3>
+          <p class="small" style="margin:0">报告的现实测算：按女装/人像生产包定价 ¥19.9–29.9，达到中部单品水平（约 900 份累计）需要数月运营，总流水约 ¥1.8–2.7 万；更可能的基准情形是前 1–2 个月月销几十份、月入 ¥500–1,500，与闲鱼人均 897 元吻合。把它当主业不成立，当「资产变现 + 引流到接单/社群」的副业成立。拖动试算：</p>
+          <div class="row">
+            <label>单价
+              <span class="pbtns" role="group" aria-label="选择单价">
+                <button type="button" class="pbtn" data-price="9.9" aria-pressed="false">¥9.9</button>
+                <button type="button" class="pbtn" data-price="19.9" aria-pressed="true">¥19.9</button>
+                <button type="button" class="pbtn" data-price="29.9" aria-pressed="false">¥29.9</button>
+              </span>
+            </label>
+            <label><span class="nw">累计销量</span> <input type="range" id="calc-copies" min="10" max="1000" step="10" value="100" aria-label="累计销量份数" /> <span id="calc-copies-lab" class="nw">100 份</span></label>
+          </div>
+          <div class="row">
+            <span class="out" id="calc-out">¥1,990</span>
+            <span class="outlab">累计总流水（未扣平台费率与退款）</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 定制接单 ============ -->
+      <section id="custom">
+        <div class="sec-head"><span class="no">其七</span><h2>第二条路：AI 写真定制接单</h2></div>
+        <h3>「30–49 元/张」的说法核查：部分属实，但不是线上接单的常态价</h3>
+        <ul>
+          <li>支持 30–49 的来源只有一个项目库条目：「前期可先通过定价 30-49 元/张，用户下单后发照片，AI 生成写真照片交付」（万象 AI 实验室项目库，属教程/项目拆解口径，非平台成交记录）。</li>
+          <li>线下摆摊有真实报道支撑这个价位带：界面新闻/Tech 星球报道，大学生春节在商场门口做 AI 写真地摊，整套收费 ¥30、每次 ¥10–50 不等，每天 10–20 单，春节到元宵赚了 ¥1 万+。注意这是<strong>线下、节假日、景区/商场流量</strong>的价格。</li>
+          <li>线上（闲鱼）的实际价格带明显更低：AI 写真 ¥9.9/组（闲鱼生态报告的标准化生成服务口径）；通用 AI 头像 ¥9.9–39/张且「卷到底」；只有情侣/宠物/职业梗等垂直定制头像能到 ¥59–199/张。电商模特图代做 ¥5–6/张起（B 端、走量）。</li>
+        </ul>
+        <div class="note">
+          <span class="nt">结论</span>
+          <p>线上按张收 30–49 元只在「成套交付（多张多风格）或垂直题材」时成立，按单张写真收这个价会被 9.9 元/组的同行打穿。</p>
+        </div>
+        <h3>接单方式（已被验证的路径）</h3>
+        <p>小红书发原图 vs 成品对比图引流（落差感最容易引来私信）→ 闲鱼挂商品成交（走平台订单、定金、聊天记录留痕）→ 客户发 3 张以上不同角度清晰照片 → 先出小样/预览图确认方向 → 确认后出高清成品、网盘交付 → 引导好评，老客复购与转介绍约占三成（宠物肖像卖家自述流程，guijiagi 实战站口径）。</p>
+        <h3>主要坑</h3>
+        <ol>
+          <li><strong>退款是第一大坑，且理由是主观的</strong>：「不像我」「不喜欢」。实测样本：AI 绘画/头像同行挂 9.9 元「包改到满意」，正常价 25–30 元者「一个月 3 单退 2 单」；宠物肖像卖家把「毛色花纹不忠于原图」列为退款重灾区。对策：先小样后成品、改稿次数写进详情页（超 2 版加钱）、糊图直接劝退不接。</li>
+          <li><strong>肖像权与隐私</strong>：客户照片属个人信息，妙鸭当年就因用户协议「霸王条款」被喷、被迫公开承诺照片只用于分身制作且完成后自动删除——接单者应在商品页写明照片用途、保存期限与删除承诺。反向风险：拿客户/模特的脸去做未授权商用图、换脸他人形象，触《民法典》第 1019 条（不得以信息技术手段伪造等方式侵害肖像权）；接明星、网红脸的单直接拒。</li>
+          <li><strong>冒充实拍的连带责任（B 端代做时）</strong>：广州中院 2026 年通报案例——商家用 AI 图冒充实拍、实物与图显著差异，被诉欺诈主张退一赔三。若给电商卖家代做模特图，交付时附 AI 标注说明、合同/备注写清「AI 生成、不得冒充实拍」，是把责任留在商家侧的必要动作。</li>
+          <li><strong>平台规则</strong>：交付内容须标注 AI 生成（标识办法）；小红书上用 AI 图冒充真人亲身体验/人设种草属治理对象；闲鱼站外收款（微信私下转账）出纠纷平台不受理。</li>
+          <li><strong>时间成本</strong>：宠物肖像卖家自述一单出 20 张候选挑 1 张 + 手工修五官约 40 分钟，均价 ¥35、半年 300 多单净落 ¥9,000 出头——这是接单路的真实收入密度：<strong>能赚钱，但赚的是手艺钱，不是躺赚</strong>。</li>
+        </ol>
+        <div class="note">
+          <span class="nt">两条路对比</span>
+          <p>卖包是低单价、低售后边际成本、收入天花板低但可积累；接单是单价和现金流更好、但每单都要交付时间且退款率高。最优组合是<strong>用包做引流和口碑、用接单做现金流、用姿势库/效果图做两者的共同壁垒</strong>。</p>
+        </div>
+      </section>
+
+      <!-- ============ 最小启动方案 ============ -->
+      <section id="plan">
+        <div class="sec-head"><span class="no">其八</span><h2>最小启动方案</h2></div>
+        <h3>先卖什么：把现有资产重组为 2 个 SKU，不要直接卖「165 条写真提示词」</h3>
+        <div class="skus">
+          <div class="sku">
+            <div class="price">¥9.9</div>
+            <h3>引流款 · AI 女装/人像出图包（体验版）</h3>
+            <p>30 条精选提示词 + 对应效果图 + 288 组姿势库中的 50 组 + 10 分钟上手文档。目的不是赚钱，是攒销量、好评和私域。</p>
+          </div>
+          <div class="sku">
+            <div class="price">¥29.9<s>锚点价 ¥49.9</s></div>
+            <h3>主力款 · AI 人像/女装出图生产包</h3>
+            <p>165 条全量，按「场景（咖啡馆/街拍/海边/居家/职场…）× 姿势（调用 288 组姿势库）× 光线镜头」三维目录组织，每条 = 效果图 + 可复制提示词 + 可替换变量标注 + 翻车提示；附 GPT Image 使用说明、变量替换范例 6 个、速查表。文案卖点对准三类买家：女装卖家（省实拍费）、写真接单者（接单弹药库）、穿搭博主（日更素材）。</p>
+          </div>
+        </div>
+        <p style="margin-top:14px">第 3 个月再考虑升级款：¥99–199 的「包 + 持续更新 + 答疑群」（知识星球或小报童承接），以及闲鱼同步挂一个「AI 写真/模特图代做 ¥39.9/套起」的服务链接，用卖包的流量接单验证接单路的现金流。</p>
+
+        <h3>在哪卖</h3>
+        <ul>
+          <li><strong>成交主阵地：闲鱼</strong>（门槛最低、无需保证金、自动发货、AI 服务买家近 500 万）。标题不用「AI写真提示词」（实测无搜索结果），用买家词：「AI女装生图 模特图 提示词合集 姿势 场景 网盘自动发货」一类组合，并拆 2–3 个不同人群标题的链接（女装卖家版 / 写真接单版 / 博主版，内容同源、目录侧重不同）。</li>
+          <li><strong>引流阵地：小红书</strong>（只发笔记不急于开店）。发效果图对比笔记，发布时勾选 AI 内容声明；店铺等粉丝 &gt;1,000、笔记 &gt;30 篇且确认虚拟类目新规后再开，避免保证金和类目整改风险。</li>
+          <li><strong>淘宝：第二阶段</strong>。闲鱼跑出 100+ 单、评价稳定后，再缴保证金开淘宝店吃搜索长尾，两边同价。</li>
+          <li>公众号/知识星球：只做沉淀（更新通知、升级款），不做冷启动。</li>
+        </ul>
+
+        <h3>上架前清单</h3>
+        <ol class="steps">
+          <li><strong>资产整理</strong>：165 条逐条编号，效果图与提示词一一对应成册（Excel/飞书文档 + PDF 双格式）；姿势库做成带缩略图的目录页——这是详情页的核心截图素材。</li>
+          <li><strong>防翻车文档</strong>：上手指南、变量替换示例、常见问题（出图不像、手指/姿势翻车怎么改词），把售后答疑前置。</li>
+          <li><strong>交付基建</strong>：百度网盘 + 夸克网盘双备份、永久链接 + 提取码、闲鱼鱼小铺自动发货设置；交付记录留痕（应对虚拟商品举证规则）。</li>
+          <li><strong>合规三件套</strong>：商品页和效果图注明「AI 生成效果图」；声明原创（保留每条的生成记录/源文件，应对盗版投诉与钓鱼维权）；详情页写明适用模型、交付内容、改稿/退款边界，不写「永久」「必过」「官方」等词，不引导站外交易。</li>
+          <li><strong>定价纪律</strong>：不跟 1.99–3.9 元搬运包打价格战；差异化只讲三件事——<strong>全实测、带效果图、带姿势库</strong>。</li>
+          <li><strong>验证节奏与止损线</strong>：上架后 30 天看三个数——曝光→咨询率、咨询→成交率、退款/答疑耗时。若 30 天成交 &lt;30 单或答疑耗时超过交付耗时，先改标题与人群定位（换到女装卖家口径），不要降价；若主力款累计 300 单以上，再投入做升级款社群。</li>
+        </ol>
+      </section>
+
+      <!-- ============ 未能核实 ============ -->
+      <section id="unverified">
+        <div class="sec-head"><span class="no">其九</span><h2>未能核实（开放问题，明说）</h2></div>
+        <ul>
+          <li><strong>公众号单独售卖生图提示词包</strong>：未找到可验证的商品/销量证据，只找到捆绑在训练营、小报童专栏、付费阅读站中的提示词资料。结论是「公众号不是这个品类的独立成交渠道」，但属证据缺失而非证伪。</li>
+          <li><strong>闲鱼/淘宝/小红书的实时商品页与已售数</strong>：三平台未登录均被拦截（已实测记录），本报告销量数字来自澎湃调查（866 份）、Threads 截图转述（906 件）等二手但互相印证的来源；两数字可能为同一商品在不同时点的累计销量。</li>
+          <li><strong>小红书虚拟商品 2026 新规的最终文本</strong>：来源为媒体转述且称处于意见征集阶段，粉丝/流水门槛数字（180 天 / 1,000 粉 / ¥6,000）需以小红书千帆后台官方公告为准。</li>
+          <li><strong>淘宝虚拟类目保证金现行金额</strong>：找到的 ¥1,000–2,000 出自 2020 年教程文，需以千牛实时类目要求为准。</li>
+          <li><strong>「AI 指令俱乐部年营收近百万」等头部个案</strong>：出自 2023 年钛媒体报道的当事人自述，且收入构成以定制和培训为主，不能外推到卖包收入。</li>
+          <li>各副业教程站（卖家网、什么值得买拆解、项目库）的收入数字均为自述/转述，无平台后台截图验证，已在文中逐条标注口径。</li>
+        </ul>
+      </section>
+
+      <!-- ============ 来源 ============ -->
+      <section id="sources">
+        <div class="sec-head"><span class="no">附</span><h2>来源</h2></div>
+        <ol class="sources">
+          <li><span class="st">澎湃新闻调查（网易转载），2026-11</span>：AI 女装提示词 ¥16.9 已售 866 份、工作流教程 ¥9.9 已售 3.7 万份、AI 代做 ¥5–6/张 vs 实拍 ¥200–300/件、淘宝 2025-03 AI 假图治理 — <a href="https://www.163.com/dy/article/LADKIGSQ0514R9P4.html" target="_blank" rel="noopener">163.com/dy/article/LADKIGSQ0514R9P4</a></li>
+          <li><span class="st">Threads @harris14604，2026-11-09</span>：小红书店铺「AI 女装生图灵感库」1000+ 提示词 ¥16.91 已售 906 件 — <a href="https://www.threads.com/@harris14604/post/DfgH6X7HC0g" target="_blank" rel="noopener">threads.com/@harris14604/post/DfgH6X7HC0g</a></li>
+          <li><span class="st">36 氪（鸟哥笔记）</span>：闲鱼 2026H1 AI 服务数据——981.6 万单、近 500 万买家、卖家人均月成交 ¥897、漫剧教程半年 1.7 万份 — <a href="https://www.36kr.com/p/3935841549450374" target="_blank" rel="noopener">36kr.com/p/3935841549450374</a></li>
+          <li><span class="st">什么值得买拆解</span>：90% AI 绘画接单者月入不过千、价格档位表（通用头像 9.9–39、定制 59–199） — <a href="https://post.smzdm.com/p/aggdoozd/" target="_blank" rel="noopener">post.smzdm.com/p/aggdoozd</a></li>
+          <li><span class="st">luoluo.help 闲鱼规则/定价实测</span>：AI 绘画一月 3 单退 2 单、盗版钓鱼诉讼判赔案例、站外交易与举证规则 — <a href="https://luoluo.help/docs/xianyu/compliance" target="_blank" rel="noopener">luoluo.help/docs/xianyu/compliance</a>；<a href="https://luoluo.help/docs/xianyu/pricing-payment" target="_blank" rel="noopener">luoluo.help/docs/xianyu/pricing-payment</a></li>
+          <li><span class="st">卖家网</span>：闲鱼 veo3 提示词合集 ¥9.9 销量 120+、定价 3.9–9.9、PDF 交付 — <a href="https://www.maijiaw.com/article/644225" target="_blank" rel="noopener">maijiaw.com/article/644225</a></li>
+          <li><span class="st">36 氪/时代财经；AMZ123 复盘</span>：妙鸭相机 9.9 元 AI 写真、隐私协议争议；日入 55 万→4.1 万 — <a href="https://www.36kr.com/p/2360761204227584" target="_blank" rel="noopener">36kr.com/p/2360761204227584</a>；<a href="https://www.amz123.com/t/x3oUmIAZ" target="_blank" rel="noopener">amz123.com/t/x3oUmIAZ</a></li>
+          <li><span class="st">界面新闻（Tech 星球）</span>：线下 AI 写真摆摊 ¥30/套、10–50 元/次、春节赚 1 万+ — <a href="https://www.jiemian.com/article/10914300.html" target="_blank" rel="noopener">jiemian.com/article/10914300</a></li>
+          <li><span class="st">万象 AI 实验室项目库</span>：AI 写真定价 30–49 元/张（教程口径） — <a href="https://www.mixailab.com/projects" target="_blank" rel="noopener">mixailab.com/projects</a></li>
+          <li><span class="st">什么值得买；掘金</span>：小红书 2026 虚拟商品新规转述（3 个二级类目、个人店门槛）；小红书个人店保证金 ¥1,000 与虚拟类目旧口径 — <a href="https://post.smzdm.com/p/a8wgpwd6/" target="_blank" rel="noopener">post.smzdm.com/p/a8wgpwd6</a>；<a href="https://juejin.cn/post/7490458830761984035" target="_blank" rel="noopener">juejin.cn/post/7490458830761984035</a></li>
+          <li><span class="st">《人工智能生成合成内容标识办法》原文（2025-09-01 施行）；小红书标识执行与限流口径整理</span> — <a href="https://www.ankang.gov.cn/Content-2801757.html" target="_blank" rel="noopener">ankang.gov.cn/Content-2801757</a>；<a href="https://medium.com/@noobclaw/ai-%E5%86%99%E5%B0%8F%E7%BA%A2%E4%B9%A6%E6%96%87%E6%A1%88%E4%BC%9A%E8%BF%9D%E8%A7%84%E5%90%97-6-%E7%A7%8D%E5%87%BA%E9%97%AE%E9%A2%98%E7%9A%84%E6%83%85%E5%BD%A6%E5%AF%B9%E7%85%A7%E6%9D%A6%E6%AC%BE%E5%8E%9F%E6%96%87-%E9%99%84%E5%8F%91%E5%B8%83%E5%89%8D%E8%87%AA%E6%9F%A5%E6%B8%85%E5%8D%95-d54eb40d1520" target="_blank" rel="noopener">medium.com/@noobclaw（小红书 AI 标识自查清单整理）</a></li>
+          <li><span class="st">什么值得买</span>：闲鱼 2026-06-01 经营性卖家新规（年销售额 10 万触发线） — <a href="https://post.smzdm.com/p/anv70772/" target="_blank" rel="noopener">post.smzdm.com/p/anv70772</a></li>
+          <li><span class="st">川观新闻/四川法治报，2026-11-05</span>：AI 图冒充实拍退一赔三判例（广州中院）、肖像权第 1019 条 — <a href="https://cbgc.scol.com.cn/news/8116789" target="_blank" rel="noopener">cbgc.scol.com.cn/news/8116789</a></li>
+          <li><span class="st">钛媒体，2023</span>：提示词社群/知识星球门槛 200–1,000、AI 指令俱乐部靠定制+培训年近百万 — <a href="https://www.tmtpost.com/6845683.html" target="_blank" rel="noopener">tmtpost.com/6845683</a></li>
+          <li><span class="st">在售形态参考</span>：即梦/可灵镜头提示词包 200 条 ¥59；电商提示词包 80 条交付形态 — <a href="https://en.aistacknav.com/downloads/jimeng-kling-shot-prompts-200/" target="_blank" rel="noopener">en.aistacknav.com/downloads/jimeng-kling-shot-prompts-200</a>；<a href="https://www.zicanbao.com/products/dianshang-shangpin-xiangqing/" target="_blank" rel="noopener">zicanbao.com/products/dianshang-shangpin-xiangqing</a></li>
+          <li><span class="st">实地核查（2026-12-03）</span>：闲鱼搜「AI写真提示词」无结果页 — <a href="https://www.goofish.com/search?q=AI%E5%86%99%E7%9C%9F%E6%8F%90%E7%A4%BA%E8%AF%8D" target="_blank" rel="noopener">goofish.com 搜索页</a>；淘宝、小红书搜索页未登录被登录墙拦截。</li>
+        </ol>
+      </section>
+
+      <footer>
+        <p>本页内容整理自 2026-12-03 的公开网络调查：所有数字均标注来源与口径；标注为「教程口径」「转述」「自述」的数据未经平台后台验证。平台规则处于衔接期的条目（小红书虚拟类目新规、淘宝保证金金额）请在实际启动前到官方后台复核。</p>
+      </footer>
+    </div>
+
+    <script>
+      // ---- 图表数据：单一数据源，全部来自研究报告正文 ----
+      var REV = [
+        { label: "AI 女装带货工作流教程", price: "¥9.9", value: 366000, display: "≈ ¥36.6 万", note: "已售 3.7 万份" },
+        { label: "AI 漫剧制作教程", price: "¥9.9", value: 160000, display: "¥16 万+", note: "半年 1.7 万份" },
+        { label: "AI 女装生图提示词合集", price: "¥16.9", value: 15300, display: "¥1.46–1.53 万", note: "已售 866–906 份" },
+        { label: "veo3 视频提示词合集", price: "¥9.9", value: 1188, display: "≈ ¥0.12 万", note: "销量 120+ 份（估算）" }
+      ];
+      var REV_MAX = 400000, REV_TICKS = [0, 100000, 200000, 300000, 400000];
+
+      function renderRevenue() {
+        var W = 760, rowH = 62, top = 8, plotL = 8, plotR = 700, plotW = plotR - plotL;
+        var H = top + REV.length * rowH + 30;
+        var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" xmlns="http://www.w3.org/2000/svg" role="presentation">';
+        REV_TICKS.forEach(function (t) {
+          var x = plotL + plotW * t / REV_MAX;
+          s += '<line class="grid" x1="' + x + '" y1="' + top + '" x2="' + x + '" y2="' + (H - 26) + '"/>';
+          s += '<text class="axis-lab" x="' + x + '" y="' + (H - 8) + '" text-anchor="middle">' + (t === 0 ? "0" : (t / 10000) + " 万") + '</text>';
+        });
+        REV.forEach(function (d, i) {
+          var y = top + i * rowH;
+          var w = Math.max(2, plotW * d.value / REV_MAX);
+          s += '<text class="item-lab" x="' + plotL + '" y="' + (y + 14) + '">' + d.label + '（' + d.price + '）</text>';
+          s += '<text class="item-note" x="' + plotR + '" y="' + (y + 14) + '" text-anchor="end">' + d.note + '</text>';
+          s += '<rect class="bar" x="' + plotL + '" y="' + (y + 22) + '" width="' + w + '" height="20" rx="2"/>';
+          s += '<text class="val" x="' + (plotL + w + 8) + '" y="' + (y + 37) + '">' + d.display + '</text>';
+        });
+        s += '</svg>';
+        document.getElementById("chart-revenue").innerHTML = s;
+      }
+
+      var MIAO = [
+        { label: "高峰期", value: 55, display: "¥55 万" },
+        { label: "一个月后", value: 4.1, display: "¥4.1 万" }
+      ];
+      function renderMiaoya() {
+        var W = 560, H = 250, base = 205, plotH = 150, max = 60;
+        var bw = 110, gap = 90, x0 = (W - (bw * 2 + gap)) / 2;
+        var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" xmlns="http://www.w3.org/2000/svg" role="presentation">';
+        [0, 20, 40, 60].forEach(function (t) {
+          var y = base - plotH * t / max;
+          s += '<line class="grid" x1="30" y1="' + y + '" x2="' + (W - 30) + '" y2="' + y + '"/>';
+          s += '<text class="axis-lab" x="24" y="' + (y + 4) + '" text-anchor="end">' + t + '</text>';
+        });
+        s += '<text class="axis-lab" x="30" y="24">日收入（万元）</text>';
+        MIAO.forEach(function (d, i) {
+          var x = x0 + i * (bw + gap);
+          var h = plotH * d.value / max;
+          s += '<rect class="' + (i === 0 ? "bar" : "bar2") + '" x="' + x + '" y="' + (base - h) + '" width="' + bw + '" height="' + h + '" rx="2"/>';
+          s += '<text class="val" x="' + (x + bw / 2) + '" y="' + (base - h - 8) + '" text-anchor="middle">' + d.display + '</text>';
+          s += '<text class="item-lab" x="' + (x + bw / 2) + '" y="' + (base + 22) + '" text-anchor="middle">' + d.label + '</text>';
+        });
+        var ax = x0 + bw + gap / 2;
+        s += '<text class="val" x="' + ax + '" y="' + (base - plotH * 30 / max) + '" text-anchor="middle" fill="var(--accent)">−92%</text>';
+        s += '</svg>';
+        document.getElementById("chart-miaoya").innerHTML = s;
+      }
+      renderRevenue();
+      renderMiaoya();
+
+      // ---- 测算器 ----
+      var price = 19.9;
+      var copiesEl = document.getElementById("calc-copies");
+      var copiesLab = document.getElementById("calc-copies-lab");
+      var outEl = document.getElementById("calc-out");
+      function fmt(n) { return "¥" + Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
+      function calc() {
+        var c = parseInt(copiesEl.value, 10);
+        copiesLab.textContent = c + " 份";
+        outEl.textContent = fmt(price * c);
+      }
+      document.querySelectorAll(".pbtn").forEach(function (b) {
+        b.addEventListener("click", function () {
+          document.querySelectorAll(".pbtn").forEach(function (x) { x.setAttribute("aria-pressed", "false"); });
+          b.setAttribute("aria-pressed", "true");
+          price = parseFloat(b.getAttribute("data-price"));
+          calc();
+        });
+      });
+      copiesEl.addEventListener("input", calc);
+      calc();
+    </script>
+  </body>
+</html>
